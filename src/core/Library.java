@@ -1,4 +1,10 @@
+package core;
+import items.*;
+import members.*;
+import exceptions.*;
+
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -52,17 +58,17 @@ public class Library {
             throws MemberNotFoundException, ItemNotFoundException,
                    ItemNotAvailableException, BorrowLimitExceededException {
         Member member = members.get(memberId);
-        if (member == null) throw new MemberNotFoundException("No such member: " + memberId);
+        if (member == null) throw new MemberNotFoundException("member " + memberId + " not found");
 
         LibraryItem item = items.get(itemId);
-        if (item == null) throw new ItemNotFoundException("No such item: " + itemId);
+        if (item == null) throw new ItemNotFoundException("item " + itemId + " not found");
 
         if (!item.isBorrowable())
-            throw new ItemNotAvailableException(itemId + " is reference only");
+            throw new ItemNotAvailableException(itemId + " cannot be borrowed");
         if (item.isOnLoan())
-            throw new ItemNotAvailableException(itemId + " is already on loan");
+            throw new ItemNotAvailableException(itemId + " is on loan");
         if (!member.canBorrow())
-            throw new BorrowLimitExceededException(memberId + " has reached the borrow limit");
+            throw new BorrowLimitExceededException(memberId + " has reached the limit of " + member.getMaxItems());
 
         Loan loan = new Loan(item, member, currentDay);
         item.setCurrentLoan(loan);
@@ -73,7 +79,7 @@ public class Library {
 
     public int returnItem(String itemId) throws ItemNotFoundException, ItemNotOnLoanException {
         LibraryItem item = items.get(itemId);
-        if (item == null) throw new ItemNotFoundException("No such item: " + itemId);
+        if (item == null) throw new ItemNotFoundException("item " + itemId + " not found");
         if (!item.isOnLoan()) throw new ItemNotOnLoanException(itemId + " is not on loan");
 
         Loan loan = null;
@@ -101,13 +107,18 @@ public class Library {
         for (LibraryItem item : items.values()) {
             if (item.getTitle().toLowerCase().contains(q)) result.add(item);
         }
+        result.sort(Comparator.comparing(LibraryItem::getTitle, String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(LibraryItem::getId));
         return result;
     }
 
     public List<Loan> getMemberLoans(String memberId) throws MemberNotFoundException {
         Member member = members.get(memberId);
-        if (member == null) throw new MemberNotFoundException("No such member: " + memberId);
-        return new ArrayList<>(member.getActiveLoans());
+        if (member == null) throw new MemberNotFoundException("member " + memberId + " not found");
+        List<Loan> result = new ArrayList<>(member.getActiveLoans());
+        result.sort(Comparator.comparingInt(Loan::getDueDay)
+                .thenComparing(l -> l.getItem().getId()));
+        return result;
     }
 
     public List<Loan> getOverdueLoans() {
@@ -115,10 +126,16 @@ public class Library {
         for (Loan l : activeLoans) {
             if (l.isOverdue(currentDay)) result.add(l);
         }
+        result.sort(Comparator.comparingInt((Loan l) -> l.getDaysLate(currentDay)).reversed()
+                .thenComparing(l -> l.getItem().getId()));
         return result;
     }
 
     public List<LibraryItem> getInventory() {
-        return new ArrayList<>(items.values());
+        List<LibraryItem> result = new ArrayList<>(items.values());
+        result.sort(Comparator.comparing(LibraryItem::getId));
+        return result;
     }
+
+    public int getCurrentDay() { return currentDay; }
 }

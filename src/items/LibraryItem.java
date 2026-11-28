@@ -1,3 +1,6 @@
+package items;
+import core.Loan;
+
 public abstract class LibraryItem {
     private String id;
     private String title;
@@ -21,7 +24,8 @@ public abstract class LibraryItem {
     public abstract String getType();                // each subclass supplies its own
 
     public String getStatus() {
-        if (!isBorrowable()) return "Reference only";
-        return isOnLoan() ? "On loan" : "Available";
+        if (!isBorrowable()) return "NOT_BORROWABLE";
+        if (isOnLoan()) return "ON_LOAN|" + currentLoan.getMember().getId();
+        return "AVAILABLE";
     }
 }

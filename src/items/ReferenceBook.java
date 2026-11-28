@@ -1,3 +1,5 @@
+package items;
+
 public class ReferenceBook extends LibraryItem {
     private String author;
 

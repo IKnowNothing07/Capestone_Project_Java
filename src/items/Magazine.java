@@ -1,3 +1,5 @@
+package items;
+
 public class Magazine extends LibraryItem implements Borrowable {
     private String issue;
 

@@ -1,3 +1,6 @@
+package members;
+import core.Loan;
+
 import java.util.ArrayList;
 import java.util.List;
 
